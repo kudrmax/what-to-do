@@ -2,6 +2,14 @@
 
 What changed in each release of What To Do, newest first.
 
+## 1.34.0 — 2026-11-28
+
+Delete a tag you no longer need.
+
+### Delete a tag
+In **Settings → Tags** every tag now has a bin. Deleting a tag takes it off the list: Claude stops putting it on new events, and it leaves the **Tags** filter of the feed. Events that already have it keep it as they are. The fallback tag cannot be deleted.
+![](docs/images/changelog/1.34.0/delete-tag.png)
+
 ## 1.33.0 — 2026-11-28
 
 Read just a slice of what's new when your Claude or ChatGPT limit is low.
