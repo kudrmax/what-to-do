@@ -188,6 +188,7 @@ export function useReorderTags() {
     onSettled: () => Promise.all(STALE.tags.map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }
+export const useDeleteTag = () => useApiMutation((api, id: number) => api.deleteTag(id), STALE.tags);
 export const useChangeTag = () => useApiMutation((api, { id, change }: { id: number; change: TagChange }) => api.changeTag(id, change), STALE.tags);
 
 /** Re-tagging of the upcoming cards; polls while it runs and reloads the cards once it ends. */

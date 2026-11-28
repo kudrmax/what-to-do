@@ -463,6 +463,17 @@ def create_app(container_factory: ContainerFactory) -> FastAPI:
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
 
+    @app.delete("/tags/{tag_id}", status_code=204, tags=[ApiTag.TAGS])
+    def delete_tag(tag_id: int, c: ContainerDep):
+        """Takes a tag off the list: Claude no longer puts it on events, and events that have it keep it.
+        409: the fallback tag cannot be deleted."""
+        try:
+            c.tags.delete(tag_id)
+        except KeyError:
+            raise HTTPException(404, "Tag not found") from None
+        except ValueError as error:
+            raise HTTPException(409, str(error)) from None
+
     @app.put("/tags/order", response_model=list[TagPublic], tags=[ApiTag.TAGS])
     def reorder_tags(body: TagOrder, c: ContainerDep):
         """Sets the display order of the tags: cards show their tags in it. 422 unless every tag is listed once."""

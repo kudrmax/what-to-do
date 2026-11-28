@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import type { CodexEffort, CodexModel, LlmProvider, Settings, Tag } from "../api/client";
-import { useAddTag, useChangeSettings, useDefaultSettings, useChangeTag, useReorderTags, useTagVisibility, useRetag, useSettings, useTags } from "../api/queries";
+import { useAddTag, useChangeSettings, useDefaultSettings, useChangeTag, useDeleteTag, useReorderTags, useTagVisibility, useRetag, useSettings, useTags } from "../api/queries";
 import { SECTIONS } from "../app/routes";
 import { useThemeChoice, type ThemeChoice } from "../app/theme";
 import { plural } from "../domain/dates";
@@ -11,6 +11,7 @@ import { DragHandle } from "../ui/DragHandle";
 import { useDragOrder, type DragRowProps } from "../ui/useDragOrder";
 import { errorText } from "../ui/errors";
 import { Icon } from "../ui/Icon";
+import { IconButton } from "../ui/IconButton";
 import { TagVisibilityMenu } from "./TagVisibilityMenu";
 import { InlineEdit } from "../ui/InlineEdit";
 import { Segmented, type SegmentedOption } from "../ui/Segmented";
@@ -325,6 +326,8 @@ interface TagRowProps {
 function TagRow({ tag, reader, dragging, drag, onMove }: TagRowProps) {
   const change = useChangeTag();
   const visibility = useTagVisibility();
+  const remove = useDeleteTag();
+  const [confirming, setConfirming] = useState(false);
   const classes = ["tag-row", tag.visibility !== "shown" && "tag-row--hidden", dragging && "tag-row--dragging"].filter(Boolean).join(" ");
   return (
     <li className={classes} {...drag}>
@@ -350,7 +353,25 @@ function TagRow({ tag, reader, dragging, drag, onMove }: TagRowProps) {
         )}
       </span>
       <TagVisibilityMenu tag={tag} onChange={(next) => visibility.mutate({ id: tag.id, visibility: next })} />
-      {(change.error || visibility.error) && <span className="error-text tag-row__error">{errorText(change.error ?? visibility.error)}</span>}
+      {tag.is_fallback ? (
+        <span className="tag-row__no-delete" />
+      ) : (
+        <IconButton icon="trash" label={`Delete “${tag.name}”`} onClick={() => setConfirming(true)} />
+      )}
+      {confirming && (
+        <span className="tag-row__confirm">
+          <span className="tag-row__question">Delete it? {reader.name} stops putting it on new events. Events that have it keep it.</span>
+          <button type="button" className="button button--small button--danger" onClick={() => remove.mutate(tag.id)}>
+            Delete
+          </button>
+          <button type="button" className="button button--small button--quiet" onClick={() => setConfirming(false)}>
+            No
+          </button>
+        </span>
+      )}
+      {(change.error || visibility.error || remove.error) && (
+        <span className="error-text tag-row__error">{errorText(change.error ?? visibility.error ?? remove.error)}</span>
+      )}
     </li>
   );
 }

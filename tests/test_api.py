@@ -219,6 +219,29 @@ def test_renaming_a_tag_renames_it_on_cards(client):
     assert client.get(f"/events/{event_id}").json()["tags"] == ["Музыка"]
 
 
+def test_deleting_a_tag_takes_it_off_the_list_and_leaves_cards_as_they_are(client):
+    [event_id] = seeded(client, ("a", raw_event("Концерт", "2099-01-02", tags=["Концерт"])))
+    tag = next(t for t in client.get("/tags").json() if t["name"] == "Концерт")
+
+    assert client.delete(f"/tags/{tag['id']}").status_code == 204
+
+    assert "Концерт" not in [t["name"] for t in client.get("/tags").json()]
+    assert client.get(f"/events/{event_id}").json()["tags"] == ["Концерт"]
+    shown = client.get("/events", params={"start": "2099-01-01", "end": "2099-01-07"}).json()
+    assert [o["event"]["id"] for o in shown] == [event_id]
+    assert client.delete(f"/tags/{tag['id']}").status_code == 404
+
+
+def test_the_fallback_tag_cannot_be_deleted(client):
+    client.post("/cities", json=BELGRADE)
+    fallback = client.get("/tags").json()[-1]
+
+    refused = client.delete(f"/tags/{fallback['id']}")
+
+    assert refused.status_code == 409
+    assert client.get("/tags").json()[-1] == fallback
+
+
 def test_pausing_a_source_hides_its_unmarked_cards_from_the_feed_and_stats(client):
     marked, unmarked, shared, shared_twin = seeded(
         client,
