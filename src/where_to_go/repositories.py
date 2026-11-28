@@ -531,6 +531,17 @@ class TagRepository:
             s.refresh(tag)
             return tag
 
+    def delete(self, tag_id: int) -> None:
+        """Takes a tag off the list: Claude no longer puts it, and cards that have it keep it."""
+        with self._db.session() as s:
+            tag = s.get(Tag, tag_id)
+            if tag is None:
+                raise KeyError(tag_id)
+            if tag.is_fallback:
+                raise ValueError(f"\"{tag.name}\" goes on events no other tag fits and cannot be deleted")
+            s.delete(tag)
+            s.commit()
+
     def rename(self, tag_id: int, name: str) -> Tag:
         """Renames a tag on every card and every post reading, so a card built again keeps the new name."""
         with self._db.session() as s:

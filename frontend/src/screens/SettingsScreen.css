@@ -163,6 +163,25 @@
   color: var(--text-faint);
 }
 
+.tag-row__no-delete {
+  flex: none;
+  width: 32px;
+}
+
+.tag-row__confirm {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 8px 32px;
+}
+
+.tag-row__question {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
 .tag-row__error {
   flex-basis: 100%;
   padding: 0 0 8px 32px;

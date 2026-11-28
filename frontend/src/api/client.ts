@@ -109,6 +109,7 @@ export function createApi(baseUrl: string) {
     changeTag: (id: number, change: TagChange) => answer(client.PATCH("/tags/{tag_id}", { params: { path: { tag_id: id } }, body: change })),
     setTagVisibility: (id: number, visibility: TagVisibility) =>
       answer(client.PUT("/tags/{tag_id}/visibility", { params: { path: { tag_id: id } }, body: { visibility } })),
+    deleteTag: (id: number) => answer(client.DELETE("/tags/{tag_id}", { params: { path: { tag_id: id } } })),
     reorderTags: (ids: number[]) => answer(client.PUT("/tags/order", { body: { ids } })),
     retagStatus: () => answer(client.GET("/tags/retag")),
     retag: () => answer(client.POST("/tags/retag")),

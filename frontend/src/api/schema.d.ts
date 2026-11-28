@@ -380,7 +380,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Tag
+         * @description Takes a tag off the list: Claude no longer puts it on events, and events that have it keep it.
+         *     409: the fallback tag cannot be deleted.
+         */
+        delete: operations["delete_tag_tags__tag_id__delete"];
         options?: never;
         head?: never;
         /**
@@ -3286,6 +3291,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TagPublic"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tag_tags__tag_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

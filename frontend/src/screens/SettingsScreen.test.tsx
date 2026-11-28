@@ -101,6 +101,21 @@ describe("settings", () => {
     await waitFor(() => expect(change).toHaveBeenCalledWith(1, { description: "вопросы ведущего" }));
   });
 
+  it("deletes a tag once asked again, and never the fallback tag", async () => {
+    const api = setup([
+      { id: 1, name: "Встреча", description: "", is_fallback: false, visibility: "shown" },
+      { id: 2, name: "Другое", description: "", is_fallback: true, visibility: "shown" },
+    ]);
+    const remove = vi.spyOn(api, "deleteTag").mockResolvedValue(undefined);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete “Встреча”" }));
+    expect(remove).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Delete “Другое”" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(remove).toHaveBeenCalledWith(1));
+  });
+
   it("hides a tag always from the eye's menu", async () => {
     const kids = { id: 1, name: "Детям", description: "", is_fallback: false, visibility: "hidden" } as const;
     const api = setup([kids]);
