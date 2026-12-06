@@ -2,6 +2,13 @@
 
 What changed in each release of What To Do, newest first.
 
+## 1.35.0 — 2026-12-06
+
+The phone page shows every list, not only the plans ahead.
+
+### Two lists on the phone page
+The phone page now has two tabs at the top. **Upcoming** lists the unmarked events ahead, like the feed of the app. **Want to go** lists your plans, and its **Upcoming** and **Past** switch shows the plans of every day, past ones included.
+
 ## 1.34.0 — 2026-11-28
 
 Delete a tag you no longer need.
