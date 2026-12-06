@@ -29,7 +29,7 @@ describe("feed", () => {
 
   test("takes the range, the plans and every filter of the backend", async () => {
     expect(titles(await api.feed({ start: "2026-11-18" }))).toEqual(["Fair"]);
-    expect(titles(await api.feed({ end: "2026-11-17" }))).toEqual(["Jazz", "Puppets"]);
+    expect(titles(await api.feed({ end: "2026-11-17" }))).toEqual(["Yesterday's talk", "Jazz", "Puppets"]);
     expect(titles(await api.feed({ plans: ["sure"] }))).toEqual(["Jazz"]);
     expect(titles(await api.feed({ plans: ["maybe", "sure"] }))).toEqual(["Jazz", "Puppets", "Fair"]);
     expect(titles(await api.feed({ plans: ["none"] }))).toEqual([]);

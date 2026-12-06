@@ -5,7 +5,7 @@ import type { PhoneSnapshot } from "./snapshot";
 export const PASSWORD = "correct horse";
 export const MADE_AT = "2026-11-17T18:40:00Z";
 
-export function event(id: number, title: string, plan: "sure" | "maybe", extra: Partial<EventCard> = {}): EventCard {
+export function event(id: number, title: string, plan: "sure" | "maybe" | null, extra: Partial<EventCard> = {}): EventCard {
   return {
     id,
     title,

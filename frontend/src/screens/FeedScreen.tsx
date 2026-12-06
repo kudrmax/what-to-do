@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
+
 import type { Source } from "../api/client";
 import { useFeed, useRefresh, useSources } from "../api/queries";
 import { useActiveCity } from "../api/useActiveCity";
 import { useReader } from "../api/useReader";
+import { useReadOnly } from "../app/readOnly";
 import { SECTIONS } from "../app/routes";
 import { dayAndMonth, plural } from "../domain/dates";
 import { plansToShow, SHOWN_PLANS } from "../domain/plans";
@@ -35,11 +38,17 @@ function FirstRefresh({ count, city }: { count: number; city: string }) {
   );
 }
 
-/** Everything ahead that the user has not marked yet; a marked card moves to "Want to go" or leaves. A search finds marked cards too. */
-export function FeedScreen() {
+/**
+ * Everything ahead that the user has not marked yet; a marked card moves to "Want to go" or leaves. A search finds marked cards too.
+ * Read-only (the phone page) it is a plain list: `nav` stands in place of the title and the actions, `tools` join the filters.
+ */
+export function FeedScreen({ tools, nav }: { tools?: ReactNode; nav?: ReactNode } = {}) {
+  const readOnly = useReadOnly();
   const { city, today } = useActiveCity();
   const filters = useEventFilters();
-  const { view, setView } = useFeedView(filters);
+  const feedView = useFeedView(filters);
+  const view = readOnly ? "list" : feedView.view;
+  const setView = feedView.setView;
   const from = filters.params.get("from");
   const start = from ?? today ?? undefined;
   const sources = useSources(city !== null);
@@ -47,6 +56,7 @@ export function FeedScreen() {
 
   const toolbar = city && (
     <FilterBar filters={filters}>
+      {tools}
       {from && (
         <button type="button" className="chip" aria-pressed onClick={() => filters.change((next) => next.delete("from"))} data-tip="Show from today">
           From {dayAndMonth(from)}
@@ -56,7 +66,7 @@ export function FeedScreen() {
     </FilterBar>
   );
 
-  const actions = city && (
+  const actions = city && readOnly ? nav : city && (
     <div className="screen__actions">
       <Segmented
         role="tabs"
@@ -73,12 +83,12 @@ export function FeedScreen() {
   );
 
   return (
-    <Screen title={SECTIONS.feed.title} action={actions} toolbar={toolbar}>
+    <Screen title={readOnly ? undefined : SECTIONS.feed.title} action={actions} toolbar={toolbar}>
       {!city ? (
         <NoCity />
-      ) : sources.data?.length === 0 ? (
+      ) : !readOnly && sources.data?.length === 0 ? (
         <EmptyState title="No sources yet" text={`Add Telegram channels, Instagram profiles and websites that announce events in ${city.name}, then click Refresh.`} link={{ to: SECTIONS.sources.path, label: "Add sources" }} />
-      ) : sources.data && neverRefreshed(sources.data) && feed.data?.length === 0 && !filters.query.search ? (
+      ) : !readOnly && sources.data && neverRefreshed(sources.data) && feed.data?.length === 0 && !filters.query.search ? (
         <FirstRefresh count={sources.data.length} city={city.name} />
       ) : feed.isError ? (
         <LoadError error={feed.error} />

@@ -179,3 +179,10 @@ body {
   margin: 0 auto;
   padding: max(72px, env(safe-area-inset-top)) 16px 32px;
 }
+
+/* The list tabs lead the row; the plans' Upcoming/Past switch follows them. */
+.phone .screen__title-row .screen__actions {
+  justify-content: space-between;
+  margin-left: 0;
+  width: 100%;
+}

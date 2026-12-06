@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -11,7 +11,7 @@ from pydantic import BaseModel, TypeAdapter
 
 from where_to_go.feed import Feed, FeedFilter, Occurrence, PlanFilter
 from where_to_go.images import ImageStore
-from where_to_go.models import IMAGE_ROUTE, CityPublic, MentionPublic, SourcePublic, TagPublic
+from where_to_go.models import IMAGE_ROUTE, City, EventKind, CityPublic, MentionPublic, SourcePublic, TagPublic
 from where_to_go.originals import OriginalPosts
 from where_to_go.repositories import CityRepository, MentionRepository, SettingsRepository, SourceRepository, TagRepository
 from where_to_go.settings import AppSettings
@@ -44,9 +44,11 @@ def _answers(model: type, values: Iterable[Any]) -> list[Answer]:
 
 
 class SnapshotBuilder:
-    """The upcoming plans of the active city as the Plans screen asks the API for them, with every image file they name."""
+    """The cards of the active city as the feed and the Plans screen ask the API for them, with every image file they name:
+    everything ahead, unmarked or planned, and every past plan."""
 
-    PLANS = frozenset({PlanFilter.MAYBE, PlanFilter.SURE})
+    AHEAD = frozenset({PlanFilter.NONE, PlanFilter.MAYBE, PlanFilter.SURE})
+    PAST = frozenset({PlanFilter.MAYBE, PlanFilter.SURE, PlanFilter.WENT})
 
     def __init__(
         self,
@@ -73,8 +75,7 @@ class SnapshotBuilder:
         if city is None:
             return None
         today = now.astimezone(ZoneInfo(city.timezone)).date()
-        criteria = FeedFilter(start=today, plans=self.PLANS, hidden_tags=self._tags.hidden())
-        occurrences = _answers(Occurrence, self._feed.occurrences(city, criteria))
+        occurrences = _answers(Occurrence, self._occurrences(city, today))
         event_ids = dict.fromkeys(o["event"]["id"] for o in occurrences)
         mentions = {str(i): _answers(MentionPublic, self._originals.present(self._mentions.of_event(i))) for i in event_ids}
         urls = [url for o in occurrences for url in [o["event"]["image_url"], *o["event"]["image_urls"]]] + [p["url"] for found in mentions.values() for m in found for p in m["photos"]]
@@ -91,6 +92,14 @@ class SnapshotBuilder:
             images=images,
         )
         return snapshot, files
+
+    def _occurrences(self, city: City, today: date) -> list[Occurrence]:
+        hidden = self._tags.hidden()
+        first = self._feed.earliest(city.id)
+        past = self._feed.occurrences(city, FeedFilter(start=first, end=today - timedelta(days=1), plans=self.PAST, hidden_tags=hidden)) if first and first < today else []
+        ahead = self._feed.occurrences(city, FeedFilter(start=today, plans=self.AHEAD, hidden_tags=hidden))
+        running = {o.event.id for o in ahead if o.event.kind is EventKind.MULTIDAY}
+        return [o for o in past if o.event.id not in running] + ahead
 
     def _image_files(self, urls: Iterable[str | None]) -> tuple[dict[str, str], dict[str, Path]]:
         """Each image URL the answers name, mapped to the encrypted file published for it; images no longer stored are left out."""
