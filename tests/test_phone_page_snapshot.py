@@ -70,9 +70,11 @@ def test_holds_what_the_api_answers(container, builder):
         assert snapshot.cities == api.get("/cities").json()
         assert snapshot.sources == api.get("/sources").json()
         assert snapshot.tags == api.get("/tags").json()
-        assert snapshot.occurrences == api.get("/events", params={"start": TODAY.isoformat(), "plans": ["maybe", "sure"]}).json()
+        past = api.get("/events", params={"end": (TODAY - timedelta(days=1)).isoformat(), "plans": ["maybe", "sure", "went"]}).json()
+        ahead = api.get("/events", params={"start": TODAY.isoformat(), "plans": ["none", "maybe", "sure"]}).json()
+        assert snapshot.occurrences == past + ahead
         assert snapshot.mentions[str(sure)] == api.get(f"/events/{sure}/mentions").json()
-    assert [o["event"]["title"] for o in snapshot.occurrences] == ["Maybe", "Sure"]
+    assert [o["event"]["title"] for o in snapshot.occurrences] == ["Went", "Maybe", "Sure", "Unmarked"]
     assert set(snapshot.mentions) == {str(o["event"]["id"]) for o in snapshot.occurrences}
     assert snapshot.timezone == "Europe/Belgrade" and snapshot.made_at == NOW
 

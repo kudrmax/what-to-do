@@ -16,10 +16,10 @@ export class SnapshotFeed {
     this.now = now;
   }
 
-  /** Days before today are never shown: the snapshot may be older than today. */
+  /** A list that starts somewhere starts no earlier than today: the snapshot may be older than today. Only past plans ask with an end and no start. */
   query(query: FeedQuery): Occurrence[] {
     const today = todayIn(this.snapshot.timezone, this.now());
-    const start = query.start && query.start > today ? query.start : today;
+    const start = !query.start && query.end ? "" : query.start && query.start > today ? query.start : today;
     const laidOut = this.snapshot.occurrences.flatMap((item) => {
       const date = this.day(item, start, query.end);
       return date && this.accepts(item.event, query) ? [{ ...item, date }] : [];

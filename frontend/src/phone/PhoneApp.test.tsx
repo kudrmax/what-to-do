@@ -10,7 +10,7 @@ const NOW = new Date("2026-11-17T18:40:00Z");
 
 beforeEach(() => {
   localStorage.clear();
-  window.history.replaceState(null, "", "/");
+  window.history.replaceState(null, "", "/#/plans");
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
 });
 
@@ -68,7 +68,7 @@ test("asks_again_when_salt_changed", async () => {
   expect(screen.queryByText("Jazz at Dorćol")).not.toBeInTheDocument();
 });
 
-test("is_the_apps_want_to_go_screen_without_a_title_or_the_past", async () => {
+test("is_the_apps_want_to_go_screen_without_a_title", async () => {
   render(<PhoneApp files={files(await seal(PLANS, freshSalt()))} now={() => NOW} />);
   await openWith(PASSWORD);
   const card = await screen.findByRole("link", { name: "Jazz at Dorćol" });
@@ -79,7 +79,7 @@ test("is_the_apps_want_to_go_screen_without_a_title_or_the_past", async () => {
   }
   expect(screen.getByRole("region", { name: "Today" })).toBeInTheDocument();
   expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Past" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Past" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Note to developer" })).not.toBeInTheDocument();
 });
 
@@ -112,11 +112,26 @@ test("empty_snapshot_shows_no_plans_yet", async () => {
 });
 
 test("a_search_that_finds_nothing_does_not_lead_to_the_feed", async () => {
-  window.history.replaceState(null, "", "/#/?search=nothing-like-this");
+  window.history.replaceState(null, "", "/#/plans?search=nothing-like-this");
   render(<PhoneApp files={files(await seal(PLANS, freshSalt()))} now={() => NOW} />);
   await openWith(PASSWORD);
   expect(await screen.findByText("Nothing found")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Open / })).not.toBeInTheDocument();
+});
+
+test("the_upcoming_tab_lists_unmarked_cards_without_refresh_or_review", async () => {
+  const unmarked = { date: "2026-11-18", event: event(9, "Open mic", null) };
+  render(<PhoneApp files={files(await seal(snapshot([...PLANS.occurrences, unmarked]), freshSalt()))} now={() => NOW} />);
+  await openWith(PASSWORD);
+  expect(await screen.findByText("Jazz at Dorćol")).toBeInTheDocument();
+  expect(screen.queryByText("Open mic")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Upcoming" }));
+  expect(await screen.findByText("Open mic")).toBeInTheDocument();
+  expect(screen.queryByText("Jazz at Dorćol")).not.toBeInTheDocument();
+  expect(screen.queryByRole("tab", { name: "Review" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Refresh/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Want to go" }));
+  expect(await screen.findByText("Jazz at Dorćol")).toBeInTheDocument();
 });
 
 test("lock_forgets_key", async () => {

@@ -17,20 +17,20 @@ import { NoCity } from "./NoCity";
 
 /**
  * Cards the user plans to visit, ahead or behind: the same cards and filters as in the feed.
- * Read-only (the phone page) it has no title and no past, only what lies ahead; `tools` join the filters.
+ * Read-only (the phone page) it has no title: `nav` stands in its place and `tools` join the filters.
  */
-export function PlansScreen({ tools }: { tools?: ReactNode }) {
+export function PlansScreen({ tools, nav }: { tools?: ReactNode; nav?: ReactNode }) {
   const readOnly = useReadOnly();
   const { city, today } = useActiveCity();
   const filters = useEventFilters();
-  const past = !readOnly && filters.params.get("past") === "true";
+  const past = filters.params.get("past") === "true";
   const onlySure = filters.params.get("sure") === "true";
   const setParam = (name: string, on: boolean) => filters.change((next) => (on ? next.set(name, "true") : next.delete(name)));
   const plans = plansToShow(onlySure ? SHOWN_PLANS.sure : past ? SHOWN_PLANS.past : SHOWN_PLANS.going, filters.query.search);
   const range = today ? (past ? { end: addDays(today, -1) } : { start: today }) : {};
   const feed = useFeed({ ...filters.query, ...range, plans }, today !== null);
 
-  const when = city && !readOnly && (
+  const when = city && (
     <Segmented
       label="When"
       options={[
@@ -50,7 +50,7 @@ export function PlansScreen({ tools }: { tools?: ReactNode }) {
   );
 
   return (
-    <Screen title={readOnly ? undefined : SECTIONS.plans.title} action={when} toolbar={toolbar}>
+    <Screen title={readOnly ? undefined : SECTIONS.plans.title} action={nav ? <div className="screen__actions">{nav}{when}</div> : when} toolbar={toolbar}>
       {!city ? (
         <NoCity />
       ) : feed.isError ? (
